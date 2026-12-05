@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.tmp*
+.review*
+.revision*
+.xuangui*
+.nfs*
+.git.bak*

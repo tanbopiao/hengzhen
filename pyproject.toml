@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hengzhen"
+version = "0.1.0"
+description = "衡真——具身智能数据验真模块：出生留底、物理一致性四查、口径三元组、反路注入 D1–D8"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy", "pandas", "pyarrow"]
+
+[project.scripts]
+hengzhen = "hengzhen.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hengzhen*"]
