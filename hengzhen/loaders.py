@@ -20,10 +20,18 @@ from . import config as C
 DEFAULT_COLUMNS = [C.COL_TS, C.COL_EP, C.COL_FRAME, C.COL_STATE, C.COL_ACTION, *C.TEXT_FIELDS]
 
 
+def _parquet_files(data_dir: str) -> list:
+    """先平铺后递归：兼容扁平目录与 LeRobot chunk 子目录布局。"""
+    files = sorted(glob.glob(str(Path(data_dir) / "*.parquet")))
+    if not files:
+        files = sorted(glob.glob(str(Path(data_dir) / "**" / "*.parquet"), recursive=True))
+    return files
+
+
 def load_parquet_dir(data_dir: str, columns=None) -> pd.DataFrame:
     """加载目录下全部 parquet，拼接为带 RangeIndex 的 DataFrame。"""
     columns = columns or DEFAULT_COLUMNS
-    files = sorted(glob.glob(str(Path(data_dir) / "*.parquet")))
+    files = _parquet_files(data_dir)
     if not files:
         raise FileNotFoundError(f"{data_dir} 下未找到 parquet 文件")
     frames = []
@@ -37,7 +45,7 @@ def load_parquet_dir(data_dir: str, columns=None) -> pd.DataFrame:
 
 def fingerprint(data_dir: str) -> dict:
     """出生留底：文件哈希 + 帧数 + schema。"""
-    files = sorted(glob.glob(str(Path(data_dir) / "*.parquet")))
+    files = _parquet_files(data_dir)
     h = hashlib.sha256()
     entries = []
     n_frames = 0

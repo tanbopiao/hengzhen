@@ -4,15 +4,18 @@
 
 | 项 | 内容 |
 |---|---|
-| 能力 | 出生留底、物理一致性四查、五道闸、口径三元组、反路注入 D1–D8 与拦截率评估 |
+| 能力 | 数据集适配器（LeRobot v2.x/v3.0 自动识别）、出生留底、物理一致性四查、五道闸、口径三元组、反路注入 D1–D8 与拦截率评估 |
 | 来源 | 《具身智能数据可信度评估方法》（huodouai.com/articles/embodied-data-trustworthiness-method-20261206.html）四层机制的算子化落地 |
 | 语言 | 纯 Python（numpy / pandas / pyarrow） |
 | 许可 | MIT |
-| 状态 | v0.1.0，本地正本；公开推送候令 |
+| 状态 | v0.2.0 |
 
 ## 一条命令拉起
 
 ```bash
+# 识别数据格式并打印适配留底（格式/版本/特征映射/关节数/帧数）
+hengzhen detect <data_dir>
+
 # 体检：四查 + 五闸（四查有命中退出码 1，全净输出 CLEAN）
 hengzhen check <data_dir>
 
@@ -27,7 +30,22 @@ hengzhen report <data_dir> -o report.json --source "cadene/agibot_alpha_v30" \
   --license-note "见数据集官方页" --trust-basis "公开遥操作录制"
 ```
 
-也可作为库调用：`from hengzhen import run_all, run_suite, fingerprint`。
+也可作为库调用：`from hengzhen import run_all, run_suite, fingerprint, load_auto`。
+
+## 数据集适配器（v0.2）
+
+`hengzhen/adapters.py`：把不同格式的具身数据集归一到正典 schema，`check / suite /
+inject / report` 全部自动识别格式，无需手工转换。
+
+- **LeRobot v2.x / v3.0（已实现）**：从 `info.json` / `info_v30.json` 自动发现
+  fps、特征表、data_path 模板；关节列按候选优先级取交集（v2.x 与 v3.0 特征名
+  并存时以 parquet 实际列为准）；任务文本仅在 parquet 无文本列时从 episodes
+  清单回填，回填口径留底。适配留底（`hengzhen detect`）随报告可复算。
+- **RLDS（OXE）/ RoboMind（占位）**：依赖重、候令后再实现，不假装支持——
+  detect 恒不命中，load 显式拒绝。
+
+适配器纪律：只做归一、不做美化（字段缺失如实保留让检查器如实命中）；
+自动发现的信息全部留底；动作语义仍须显式声明，适配器不替调用方背书。
 
 ## 四层机制 → 算子对照
 
@@ -76,6 +94,10 @@ AgiBot World Alpha（cadene/agibot_alpha_v30，267 轨迹、388,683 帧、14 关
 ## 测试
 
 ```bash
-python -m unittest discover -s tests            # 合成数据单测
+python -m unittest discover -s tests            # 合成数据单测（含适配器）
 HENGZHEN_REAL_DATA=<agibot_sample目录> python -m unittest tests.test_real_smoke  # 真实数据冒烟
 ```
+
+v0.2 适配器冒烟（2026-12-06）：真实 AgiBot World Alpha 样本上，LeRobot 适配器
+自动识别 v3.0 并归一，正路基线逐项复现（去重 202、字段完备 50,117、其余 0），
+与正典加载器逐项等价。

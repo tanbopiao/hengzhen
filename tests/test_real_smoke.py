@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import unittest
 
+from hengzhen.adapters import load_auto
 from hengzhen.checkers import run_all
 from hengzhen.loaders import load_parquet_dir
 
@@ -35,6 +36,16 @@ class TestRealBaseline(unittest.TestCase):
         results = run_all(self.df)
         got = {n: r.hits for n, r in results.items()}
         self.assertEqual(got, EXPECTED_BASELINE)
+
+    def test_adapter_equivalent_to_canonical(self):
+        """v0.2 适配器自动识别后与正典加载器逐项等价（同目录同口径）。"""
+        df_a, meta = load_auto(REAL_DATA)
+        self.assertEqual(meta.adapter, "LeRobot")
+        df_c = load_parquet_dir(REAL_DATA)
+        self.assertEqual(len(df_a), len(df_c))
+        ga = {n: r.hits for n, r in run_all(df_a).items()}
+        gc = {n: r.hits for n, r in run_all(df_c).items()}
+        self.assertEqual(ga, gc)
 
 
 if __name__ == "__main__":

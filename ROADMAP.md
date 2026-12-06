@@ -3,13 +3,16 @@
 > v0.1.0 定稿（2026-12-06，独立评审通过＋玄圭 ALLOW）后的进化规划。
 > 原则：每步都可复算、只增不覆盖、对外动作候令。
 
-## 方向一：数据集适配器扩展（近期，v0.2）
+## 方向一：数据集适配器扩展（✅ v0.2 已落地，2026-12-06）
 
-现状：列名/节拍/关节数已参数化，但默认口径只对齐 AgiBot schema。
-下一步：主流具身数据格式一键接入——LeRobot（lerobot 数据卡）、
-Open X-Embodiment 系（RLDS/TFDS）、RoboMind。每个适配器一个
-`adapter` 模块：字段映射＋语义声明（动作绝对/增量）＋出生留底模板。
-验收：任一格式 `hengzhen check` 一条命令出报告，口径三元组自动换算。
+现状：LeRobot v2.x/v3.0 适配器已实现——`hengzhen/adapters.py` 自动识别
+info.json/info_v30.json，自动发现 fps/特征映射/关节数，关节列按候选优先级
+取交集（以 parquet 实际列为准），任务文本仅在 parquet 无文本列时从 episodes
+清单回填并留底；`check/suite/inject/report` 全部自动识别格式，另设
+`hengzhen detect` 打印适配留底。RLDS（OXE）与 RoboMind 注册占位、显式拒绝，
+候令后再实现。验收达成：真实 AgiBot World Alpha 上适配器与正典加载器逐项
+等价，正路基线复现（去重 202、字段完备 50,117、其余 0）；
+`hengzhen check` 一条命令出报告，口径三元组自动换算。
 
 ## 方向二：增量动作语义与跨源检查（中期，v0.3）
 
