@@ -55,8 +55,24 @@ class TestClean(unittest.TestCase):
         df = make_df()
         with self.assertRaises(ValueError):
             chk_track(df)
-        with self.assertRaises(NotImplementedError):
-            chk_track(df, action_semantics="incremental")
+        with self.assertRaises(ValueError):
+            chk_track(df, action_semantics="incremental")  # 未声明积分口径，拒绝
+
+    def test_incremental_delta_semantics(self):
+        """增量动作积分口径：state[t]+action[t]=state[t+1]，有效检查。"""
+        df = make_df(n_eps=1, n_frames=10)
+        # 构造一致增量：action[t] = state[t+1] - state[t]
+        for i in range(9):
+            df.at[i + 1, C.COL_STATE] = df.at[i, C.COL_STATE] + 0.01
+            df.at[i, C.COL_ACTION] = np.full(C.N_JOINTS, 0.01)
+        df.at[9, C.COL_ACTION] = np.full(C.N_JOINTS, 0.01)  # 末帧无后继
+        eps = _episode_slices(df, C.COL_TS, C.COL_EP)
+        r = chk_track(df, eps, action_semantics="incremental-delta")
+        self.assertEqual(r.hits, 0)
+        # 篡改一帧增量 → 命中
+        df.at[3, C.COL_ACTION] = np.full(C.N_JOINTS, 0.5)
+        r2 = chk_track(df, eps, action_semantics="incremental-delta")
+        self.assertIn(4, r2.bad_rows)
 
     def test_dedup_catches_copy(self):
         df = make_df()

@@ -176,7 +176,7 @@ def chk_dup(df: pd.DataFrame, eps=None, **_) -> CheckResult:
 
 def chk_track(df: pd.DataFrame, eps=None, action_semantics: str | None = None,
               tol_rad: float = C.TRACK_TOL_RAD, **_) -> CheckResult:
-    """闸5 动作一致：|action - state| 超容忍即命中。
+    """闸5 动作一致：按声明的动作语义核对动作-状态关系。
 
     恒真式教训（2026-11-29 实跑留档）：本数据集 action.joint.position 为
     绝对关节位置（遥操作录制），且与 observation.state.joint.position 逐位
@@ -184,19 +184,47 @@ def chk_track(df: pd.DataFrame, eps=None, action_semantics: str | None = None,
     因此本检查强制要求调用方显式声明动作语义：
       - "absolute-teleop"：绝对位置遥操作录制，与状态同源——检查有效但
         对同源字段预期 0 误差，命中即异常（或语义声明错误）；
-      - "incremental"：增量动作，须先积分再比对（本模块暂不实现，显式拒绝）；
-      - 其他/未声明：拒绝执行，防止恒真式假安心。
-    同步伪造（action 与 state 一起改）对本检查不可见，属设计边界（见 D8）。
+      - "incremental-delta"：增量动作（逐帧关节增量），积分口径为
+        「state[t] + action[t] = state[t+1]」——积分后与下一帧状态比对，
+        动作与状态不同源，是有效检查；每条轨迹末帧无后继，不计入命中
+        （如实标注覆盖度）；
+      - "incremental"：未声明具体积分口径，拒绝执行（防恒真式假安心）；
+      - 其他/未声明：拒绝执行。
+    同步伪造（action 与 state 一起改）对本检查不可见，属设计边界（见 D8）；
+    跨源冗余可部分收窄该边界（见 cross_source 模块，覆盖度如实标注）。
     """
     if action_semantics is None:
         raise ValueError(
-            "动作语义未声明：请显式传入 action_semantics（如 'absolute-teleop'）。"
-            "对同源录制字段做一致性检查而不声明语义是恒真式，不是有效检查。"
+            "动作语义未声明：请显式传入 action_semantics（如 'absolute-teleop' 或 "
+            "'incremental-delta'）。对同源录制字段做一致性检查而不声明语义是恒真式，"
+            "不是有效检查。"
         )
     if action_semantics == "incremental":
-        raise NotImplementedError("增量动作需先积分再比对，本模块暂不实现该语义。")
+        raise ValueError(
+            "动作语义 'incremental' 未声明具体积分口径，拒绝执行；"
+            "请使用 'incremental-delta'（口径：state[t] + action[t] = state[t+1]）"
+            "或其他显式声明的积分口径。"
+        )
     eps = eps or _episode_slices(df, C.COL_TS, C.COL_EP)
     bad: set = set()
+    if action_semantics == "incremental-delta":
+        for _, rows in eps:
+            s = _state_matrix(df.loc[rows])
+            a = np.stack(df.loc[rows, C.COL_ACTION].to_numpy()).astype(float)
+            if len(rows) < 2:
+                continue
+            predicted = s[:-1] + a[:-1]          # 积分：state[t] + action[t]
+            actual = s[1:]                        # 下一帧状态
+            m = np.abs(predicted - actual).max(axis=1)
+            bad.update(rows[1:][m > tol_rad].tolist())
+        return CheckResult(
+            name="动作一致", layer="五道闸",
+            metric="|state[t]+action[t] - state[t+1]| 最大关节偏差超容忍的帧数",
+            scope="全部轨迹帧对（每轨迹末帧无后继，不计入）",
+            threshold=f"max|s[t]+a[t]-s[t+1]| <= {tol_rad} rad（动作语义：{action_semantics}）",
+            bad_rows=bad,
+            note="增量动作积分口径已显式声明；同步伪造不可见属设计边界，跨源冗余可部分收窄。",
+        )
     for _, rows in eps:
         s = _state_matrix(df.loc[rows])
         a = np.stack(df.loc[rows, C.COL_ACTION].to_numpy()).astype(float)

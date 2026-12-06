@@ -39,6 +39,14 @@ ACTION_CANDIDATES = (
 
 INFO_FILES = ("info.json", "info_v30.json")
 
+# AgiBot v3.0 跨源冗余列（组合向量 + 子特征副本），存在且映射实证通过才保留
+REDUNDANT_COLS = (
+    "observation.state", "observation.state.head.position",
+    "observation.state.effector.position", "observation.state.waist.position",
+    "action", "action.head.position", "action.effector.position",
+    "action.waist.position", "action.robot.velocity",
+)
+
 
 @dataclass
 class AdapterMeta:
@@ -53,6 +61,7 @@ class AdapterMeta:
     task_source: str = ""             # 任务文本来源（parquet 列名或 episodes 清单）
     files: int = 0                    # 实际读取的 parquet 文件数
     frames: int = 0                   # 归一后帧数
+    cross_groups: list = field(default_factory=list)  # 已实证的跨源冗余映射（dict 列表）
     notes: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -66,6 +75,7 @@ class AdapterMeta:
             "task_source": self.task_source,
             "files": self.files,
             "frames": self.frames,
+            **({"cross_groups": self.cross_groups} if self.cross_groups else {}),
             **({"notes": self.notes} if self.notes else {}),
         }
 
@@ -173,6 +183,9 @@ class LeRobotAdapter(BaseAdapter):
 
         need = [C.COL_TS, C.COL_EP, C.COL_FRAME, state_col, action_col]
         have_text = [f for f in C.TEXT_FIELDS if f in head.columns]
+        # 跨源冗余列：存在才读，映射实证通过才声明（不猜映射）
+        redundant_present = [c for c in REDUNDANT_COLS if c in head.columns]
+        need += [c for c in redundant_present if c not in need]
         frames = []
         for f in files:
             d = pd.read_parquet(f, columns=need + have_text)
@@ -205,6 +218,19 @@ class LeRobotAdapter(BaseAdapter):
         shape = feat.get("shape") or []
         if shape:
             n_joints = int(shape[0])
+
+        # 跨源冗余映射：抽样实证通过才声明（零误差才认，核验随留底可复算）
+        cross_groups: list = []
+        if len(redundant_present) == len(REDUNDANT_COLS):
+            from .cross_source import AGIBOT_V3_ACTION, AGIBOT_V3_STATE, verify_group
+            for group in (AGIBOT_V3_STATE, AGIBOT_V3_ACTION):
+                err = verify_group(df, group)
+                if err <= group.tol:
+                    cross_groups.append(group.to_dict())
+                else:
+                    notes.append(
+                        f"跨源映射 {group.name} 抽样核验未过（max err {err:.2e}），"
+                        "不声明、不启用跨源检查。")
         meta = AdapterMeta(
             adapter=self.name,
             codebase_version=str(info.get("codebase_version", "")),
@@ -215,6 +241,7 @@ class LeRobotAdapter(BaseAdapter):
             task_source=task_source,
             files=len(files),
             frames=len(df),
+            cross_groups=cross_groups,
             notes=notes,
         )
         return df, meta

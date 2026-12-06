@@ -47,6 +47,15 @@ class TestRealBaseline(unittest.TestCase):
         gc = {n: r.hits for n, r in run_all(df_c).items()}
         self.assertEqual(ga, gc)
 
+    def test_cross_groups_declared_and_clean(self):
+        """v0.3 跨源映射抽样实证通过并声明，正路跨源检查零命中。"""
+        from hengzhen.cross_source import CrossSourceGroup, chk_cross_source
+        df_a, meta = load_auto(REAL_DATA)
+        self.assertEqual(len(meta.cross_groups), 2, "AgiBot v3.0 应声明状态+动作两组映射")
+        groups = [CrossSourceGroup.from_dict(g) for g in meta.cross_groups]
+        r = chk_cross_source(df_a, groups)
+        self.assertEqual(r.hits, 0, "正路跨源检查应零命中")
+
 
 if __name__ == "__main__":
     unittest.main()
