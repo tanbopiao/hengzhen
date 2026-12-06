@@ -28,3 +28,11 @@
 ## 边界
 
 不验证数据来源真实性（真实性基于对来源的信任）；不包含、不分发任何数据集文件；MIT 许可。
+
+## Preservation network
+
+This repository is part of the tanbopiao preservation network — rescued upstream projects preserved with full history and attribution, and maintained by the network.
+
+- Network hub: https://github.com/tanbopiao
+- Browse the network: https://github.com/tanbopiao?tab=repositories&q=topic%3Apreservation-fork
+- Maintainer site: https://www.huodouai.com
