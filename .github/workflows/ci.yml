@@ -1,0 +1,26 @@
+# 衡真本仓 CI：合成数据单测全量回归（真实数据不入仓，冒烟用 HENGZHEN_REAL_DATA 本地跑）
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas pyarrow
+          pip install -e .
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v

@@ -46,12 +46,17 @@ A=0 / B<1% / C<5% / D≥5% 或 critical 命中；短板清单逐项携带口径�
 不冒充标准要求。条款内容为 openstd 在线预览要点转述，映射与覆盖度以
 正式出版文本为准。
 
-## 方向五：CI 化与生态接入（远期，候令）
+## 方向五：CI 化与生态接入（CI 部分已落地 v0.4，2026-12-06；生态接入候令）
 
-- CI 模板：GitHub Actions 工作流模板，数据集体检进流水线；
-- 生态接入：AGIROS 等社区的数据质量检查提案、评测共建
-  （EMemBench 等记忆基准均不量数据真伪，验真尺子是生态空白）——
-  对外提案逐项候宗源当次令；
+已落地（v0.4.0，commit 见 git log）：
+- 本仓 CI：`.github/workflows/ci.yml`，Python 3.10–3.12 矩阵跑全量合成单测；
+- 数据集体检可复用工作流：`.github/workflows/reusable-hengzhen-check.yml`
+  （workflow_call），detect 留底 → 体检分级（四查命中即红）→ 国标条款报告
+  → artifact 留档；调用示例 `examples/caller-check.yml`。
+
+候令（对外动作逐项请示）：
+- AGIROS 等社区的数据质量检查提案、评测共建
+  （EMemBench 等记忆基准均不量数据真伪，验真尺子是生态空白）；
 - 与体系评测线（1781100）联动：数据可信度作为具身评测维度。
 
 ## 已定边界（不随进化放宽）

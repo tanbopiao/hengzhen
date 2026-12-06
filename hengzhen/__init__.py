@@ -6,8 +6,10 @@
 v0.2 起支持数据集适配器：LeRobot v2.x/v3.0 自动识别归一，RLDS/RoboMind 占位。
 v0.3 起支持增量动作语义（incremental-delta 积分口径）、跨源一致性检查
 （收窄 D8 边界，覆盖度如实标注）、A/B/C/D 分级刻度、GB/Z 218.1 条款检查组。
+v0.4 起 CI 化：本仓单测流水线＋数据集体检可复用工作流（workflow_call），
+任何数据集仓库引用即可把验真体检进流水线。
 """
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .adapters import ADAPTERS, AdapterMeta, LeRobotAdapter, detect_format, load_auto
 from .checkers import CheckResult, run_all

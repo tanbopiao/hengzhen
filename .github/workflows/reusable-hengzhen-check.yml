@@ -1,0 +1,62 @@
+# 衡真数据集体检可复用工作流：任何数据集仓库引用即可把验真体检进流水线。
+# 用法见 examples/caller-check.yml。口径：四查有命中退出码 1（体检不净即流水线红）。
+name: reusable-hengzhen-check
+
+on:
+  workflow_call:
+    inputs:
+      data_dir:
+        description: "数据集目录（相对本仓根）"
+        required: true
+        type: string
+      action_semantics:
+        description: "动作语义（换数据集前必须重新核实，默认仅对应 AgiBot 遥操作同源录制口径）"
+        required: false
+        type: string
+        default: "absolute-teleop"
+      hengzhen_install:
+        description: "衡真安装方式（pip 安装规格）"
+        required: false
+        type: string
+        default: "hengzhen @ git+https://github.com/tanbopiao/hengzhen.git"
+      python_version:
+        description: "Python 版本"
+        required: false
+        type: string
+        default: "3.11"
+      report_name:
+        description: "报告 artifact 名称"
+        required: false
+        type: string
+        default: "hengzhen-report"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: Install hengzhen
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas pyarrow
+          pip install "${{ inputs.hengzhen_install }}"
+      - name: Detect (adapter provenance)
+        run: hengzhen detect "${{ inputs.data_dir }}"
+      - name: Check (four checks + five gates + grading)
+        run: |
+          hengzhen check "${{ inputs.data_dir }}" \
+            --semantics "${{ inputs.action_semantics }}" | tee hengzhen_check_output.txt
+      - name: GB/Z 218.1 clause report
+        run: hengzhen gbz "${{ inputs.data_dir }}" --semantics "${{ inputs.action_semantics }}" \
+          | tee hengzhen_gbz_output.txt
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.report_name }}
+          path: |
+            hengzhen_check_output.txt
+            hengzhen_gbz_output.txt

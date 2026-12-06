@@ -8,7 +8,7 @@
 | 来源 | 《具身智能数据可信度评估方法》（huodouai.com/articles/embodied-data-trustworthiness-method-20261206.html）四层机制的算子化落地 |
 | 语言 | 纯 Python（numpy / pandas / pyarrow） |
 | 许可 | MIT |
-| 状态 | v0.3.0 |
+| 状态 | v0.4.0 |
 
 ## 一条命令拉起
 
@@ -110,6 +110,18 @@ D8 部分同步伪造（只改独立列、组合向量副本未同步）跨源**
 伪造（全部冗余副本一致改）**净检出 0%**（毛 12.96%–13.06% 经归因全部为
 原生字段缺失帧重叠）。覆盖度边界如实标注：跨源收窄的是「漏改副本」的
 伪造，全副本一致伪造仍不可见，不说绝对防假。
+
+## CI 化（v0.4）
+
+- **本仓流水线**：`.github/workflows/ci.yml`——Python 3.10/3.11/3.12 矩阵，
+  装依赖跑全量合成单测；真实数据不入仓，冒烟用 `HENGZHEN_REAL_DATA` 本地跑。
+- **数据集体检可复用工作流**：`.github/workflows/reusable-hengzhen-check.yml`
+  （`workflow_call`）——任何数据集仓库引用即可把验真体检进流水线：
+  自动识别格式（detect 留底）→ 四查五闸跨源体检与分级（四查有命中退出码 1，
+  流水线变红）→ GB/Z 218.1 条款报告 → 报告 artifact 留档。
+  调用示例见 `examples/caller-check.yml`。
+- 口径提醒：`action_semantics` 必须按数据集重新核实，默认值仅对应
+  AgiBot 遥操作同源录制口径，不是免检通行证。
 
 ## 边界口径
 

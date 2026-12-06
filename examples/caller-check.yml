@@ -1,0 +1,17 @@
+# 数据集仓库调用示例：把本文件放到你的仓库 .github/workflows/check.yml，
+# 把 data_dir 改成你的数据目录即可。四查有命中时流水线变红（退出码 1）。
+name: hengzhen-check
+
+on:
+  push:
+    paths:
+      - "data/**"
+  workflow_dispatch:
+
+jobs:
+  check:
+    uses: tanbopiao/hengzhen/.github/workflows/reusable-hengzhen-check.yml@main
+    with:
+      data_dir: "data/my_dataset"
+      # 动作语义必须按你的数据集重新核实，不要沿用默认值当免检通行证：
+      # action_semantics: "absolute-teleop"
