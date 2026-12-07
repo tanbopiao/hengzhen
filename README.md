@@ -143,3 +143,10 @@ v0.2 适配器冒烟（2026-12-06）：真实 AgiBot World Alpha 样本上，LeR
 
 v0.3 冒烟（2026-12-06）：跨源两组映射抽样实证通过并声明，正路跨源检查零命中；
 全量 38 例单测（含真实数据）全绿。
+
+<!-- PORTAL:START (auto portal links, do not remove) -->
+
+---
+
+<p align="center">🧩 <a href="https://www.modelscope.cn/profile/zongyuanroot">魔搭 · ModelScope 作品页</a></p>
+<!-- PORTAL:END -->
