@@ -22,7 +22,12 @@ from . import config as C
 
 @dataclass
 class CheckResult:
-    """单项检查结果。bad_rows 为命中行号集合（对齐 df 的 RangeIndex）。"""
+    """单项检查结果。bad_rows 为命中行号集合（对齐 df 的 RangeIndex）。
+
+    v0.5 起携带 exceptions：结构化例外清单（机器可读，不靠文档披露）。
+    每条例外为 {"适用条件", "豁免口径", "依据"} 三字段——例外进 schema，
+    文档只作人读投影（HandsOn 教训的制度化，见评测线联动方案 4.2）。
+    """
 
     name: str
     layer: str            # "物理一致性四查" | "五道闸"
@@ -31,6 +36,7 @@ class CheckResult:
     threshold: str        # 口径三元组：阈值
     bad_rows: set = field(default_factory=set)
     note: str = ""
+    exceptions: list = field(default_factory=list)
 
     @property
     def hits(self) -> int:
@@ -46,7 +52,18 @@ class CheckResult:
             "hits": self.hits,
             "口径三元组": self.triplet(),
             **({"note": self.note} if self.note else {}),
+            **({"exceptions": self.exceptions} if self.exceptions else {}),
         }
+
+
+# 已知例外注册表：检查名 -> 例外清单。例外进 schema，随报告留档可审计。
+KNOWN_EXCEPTIONS = {
+    "动作一致": [{
+        "适用条件": "action 与 state 同源同改（D8 同步伪造）",
+        "豁免口径": "本检查对该类篡改不可见，不计入拦截",
+        "依据": "设计边界 D8；跨源冗余可部分收窄（cross_source 模块）",
+    }],
+}
 
 
 def _episode_slices(df: pd.DataFrame, ts: str, ep: str):
@@ -265,4 +282,8 @@ def run_all(df: pd.DataFrame, eps=None, action_semantics: str = "absolute-teleop
         else:
             r = fn(df, eps=eps)
         out[r.name] = r
+    # v0.5：已知例外进 schema——注册表中的例外随 CheckResult 留档，机器可读。
+    for name, exc in KNOWN_EXCEPTIONS.items():
+        if name in out and not out[name].exceptions:
+            out[name].exceptions = list(exc)
     return out

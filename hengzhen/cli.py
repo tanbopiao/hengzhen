@@ -116,8 +116,9 @@ def main(argv=None) -> int:
         if cross is not None:
             results["跨源一致"] = cross
         rep["可信度分级"] = grade(results, len(df))
-        save_report(rep, args.out)
+        sha = save_report(rep, args.out)
         print(f"saved {args.out}")
+        print(f"report_sha256: {sha}")
         return 0
 
     return 2

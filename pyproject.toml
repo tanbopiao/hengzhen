@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hengzhen"
-version = "0.1.0"
+version = "0.5.0"
 description = "衡真——具身智能数据验真模块：出生留底、物理一致性四查、口径三元组、反路注入 D1–D8"
 readme = "README.md"
 requires-python = ">=3.10"

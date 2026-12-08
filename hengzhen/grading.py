@@ -10,6 +10,9 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
+
 # 检查名 -> (严重度, 权重)。严重度 critical 一票降级；权重用于缺陷密度。
 SEVERITY = {
     "时间戳单调": ("critical", 4),
@@ -24,6 +27,31 @@ SEVERITY = {
 }
 
 GRADE_BANDS = (("A", 0.0, "==0"), ("B", 0.01, "<1%"), ("C", 0.05, "<5%"), ("D", None, ">=5% 或任一 critical 命中"))
+
+# ---- 口径版本与冻结（v0.5，评测线联动方案 4.3）----
+# 口径任何变更须递增版本号并留存旧快照，禁止原地改写（只增不覆盖同纪律）。
+# 变更记录：0.5.0 首次引入口径版本化；权重/阈值与 0.4.0 完全一致（无口径变化）。
+CALIBER_VERSION = "hengzhen-caliber/0.5.0"
+CALIBER_CHANGELOG = (
+    "0.5.0: 引入口径版本化与快照哈希；权重、分档阈值与 0.4.0 一致，无口径变化。"
+)
+
+
+def caliber_snapshot() -> dict:
+    """当前判分口径完整快照：权重、分档、一票降级规则，可独立复算。"""
+    return {
+        "口径版本": CALIBER_VERSION,
+        "严重度权重": {k: {"严重度": v[0], "权重": v[1]} for k, v in SEVERITY.items()},
+        "分档阈值": {b[0]: b[2] for b in GRADE_BANDS},
+        "一票降级": "任一 critical（时间戳单调/NaN/格式）命中直接 D 级",
+        "变更记录": CALIBER_CHANGELOG,
+    }
+
+
+def caliber_snapshot_sha256() -> str:
+    """口径快照的 SHA256：任何口径改动都会改变此哈希，快照可审计。"""
+    payload = json.dumps(caliber_snapshot(), ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def grade(results: dict, total_frames: int) -> dict:
@@ -67,6 +95,8 @@ def grade(results: dict, total_frames: int) -> dict:
         "分档阈值": "A=密度0；B<1%；C<5%；D>=5% 或 critical 命中",
         "总帧数": total_frames,
         "短板清单": shortfalls,
+        "口径版本": CALIBER_VERSION,
+        "口径快照哈希": caliber_snapshot_sha256(),
         "边界": "刻度只量数据可信度，不与智能体评级混用；"
                 "密度是量化参考，critical 一票降级是裁决规则。",
     }
