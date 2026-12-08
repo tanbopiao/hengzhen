@@ -1,0 +1,11 @@
+{
+  "对象": "衡真 hengzhen v0.5.0 对外发版门禁（GitHub tanbopiao/hengzhen + Gitee huodou-cloud-intelligence-aios/hengzhen，tag v0.5.0）",
+  "裁决时间": "2026-12-08",
+  "裁决方式": "review-adjudication-gate 玄圭裁决，种子 /root/workspace/.tmp/xuangui_seed_hengzhen_v050.json，经 xuangui_call.py 调用，两次调用结果一致",
+  "verdict": "ALLOW",
+  "purity": 1.0,
+  "residue": [],
+  "评审依据": "独立评审班五段全文见同目录《评审记录 v0.5.0 20261208.md》；评审状态候裁，唯一候裁项（README/ROADMAP 文档补齐）已由 commit d94aa9f 处置，复跑全量单测 37 passed 4 skipped",
+  "门禁判定": "评审候裁项已处置 + 玄圭 ALLOW → 放行，推公开仓发版",
+  "发版范围": "git 双仓推送 main + tag v0.5.0；不含 PyPI"
+}
