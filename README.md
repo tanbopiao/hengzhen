@@ -10,7 +10,7 @@
 | 来源 | 《具身智能数据可信度评估方法》（huodouai.com/articles/embodied-data-trustworthiness-method-20261206.html）四层机制的算子化落地 |
 | 语言 | 纯 Python（numpy / pandas / pyarrow） |
 | 许可 | MIT |
-| 状态 | v0.4.0 |
+| 状态 | v0.5.0 |
 
 ## 一条命令拉起
 
@@ -36,6 +36,21 @@ hengzhen gbz <data_dir>
 ```
 
 也可作为库调用：`from hengzhen import run_all, run_suite, fingerprint, load_auto`。
+
+## v0.5 新增能力：口径审计三件套
+
+- **报告自带 SHA256**：`hengzhen report` 落盘时注入 `report_sha256` 字段——对
+  报告正文（不含该字段本身）的规范 JSON（键排序、UTF-8）计算。哈希锚定的是
+  「这一份报告」（正文含生成时间戳，同一数据两次生成的报告哈希不同，属设计使然）；
+  数据本身的锚仍由「出生留底」fingerprint 承担。任何等级引用可回溯到带哈希的
+  原始证据，重算核验：去掉 `report_sha256` 字段后对正文重算哈希应与字段值一致。
+- **例外进 schema**：检查结果可携带 `exceptions` 结构化清单（每条三字段：
+  适用条件/豁免口径/依据），已知设计边界（如 D8 同步伪造不可见）随检查结果
+  留档，机器可读，不靠文档披露。
+- **判分口径版本化**：分级输出携带 `口径版本`（`hengzhen-caliber/0.5.0`）与
+  `口径快照哈希`；口径任何变更须递增版本号并留存旧快照，禁止原地改写。
+  0.5.0 权重与分档阈值与 0.4.0 完全一致（无口径变化，变更记录见
+  `grading.CALIBER_CHANGELOG`）。
 
 ## 数据集适配器（v0.2）
 
