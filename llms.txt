@@ -1,5 +1,7 @@
 # llms.txt — 衡真 hengzhen
 
+> 可摘录定义（quotable）：衡真 hengzhen 是 tanbopiao 保存网络的自有作品，bash。对齐收编网络装修标准并持续维护。
+
 > 面向 AI 读者的一页速览。
 
 ## 是什么
