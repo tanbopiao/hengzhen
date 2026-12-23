@@ -1,0 +1,9 @@
+
+## Agent 一键接入
+
+```bash
+hengzhen detect <data_dir>    # 识别数据格式并打印适配留底
+```
+
+- 自装手册：[docs/agent-setup.md](docs/agent-setup.md)
+- 技能卡：[SKILL.md](SKILL.md)
